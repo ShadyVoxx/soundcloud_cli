@@ -35,11 +35,12 @@ class SoundCloudClient:
     def get_stream_url(self, transcodings):
         if not transcodings:
             raise ValueError("No transcodings provided")
-        progressive = next((t for t in transcodings if t["format"]["protocol"] == "progressive"), None)
-        if not progressive:
-            raise ValueError("No progressive stream available for the track!")
-
-        streamable_url = self.session.get(progressive["url"])
-        return streamable_url.json()["url"]
+        # Prefer progressive (single MP3); fall back to HLS, which mpv plays natively
+        ordered = sorted(transcodings, key=lambda t: t["format"]["protocol"] != "progressive")
+        for t in ordered:
+            response = self.session.get(t["url"])
+            if response.ok:
+                return response.json()["url"]
+        raise ValueError("No playable stream available for the track!")
 
 
