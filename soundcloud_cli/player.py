@@ -58,10 +58,10 @@ class Player:
 
     #HELPER FUNCTIONS
     def pause(self):
-        self.send_command(["set_rpoperty", "pause", True])
+        self.send_command(["set_property", "pause", True])
 
     def resume(self):
-        self.send_command(["set_property", "pause", True])
+        self.send_command(["set_property", "pause", False])
 
     def get_position(self):
         response = self.send_command(["get_property", "time-pos"])

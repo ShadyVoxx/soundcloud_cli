@@ -1,8 +1,10 @@
 import requests
+from textual import work
 from textual.message import Message
 from textual.widget import Widget
 from textual.app import ComposeResult
 from textual.widgets import DataTable, Input
+from textual.worker import get_current_worker
 from soundcloud_cli.helper import clean, fmt_time
 
 class TrackList(Widget):
@@ -32,31 +34,44 @@ class TrackList(Widget):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         query = event.value.strip()
         if query:
+            self.query_one("#track-table", DataTable).loading = True
             self.search(query)
 
+    #runs off the main thread, so no touching widgets in here
+    @work(thread=True, exclusive=True, group="search")
     def search(self, query: str) -> None:
+        tracks = None
         try:
-            self.tracks = self.app.client.search(query, limit=25)
+            tracks = self.app.client.search(query, limit=25)
         except requests.HTTPError as e:
             if e.response is not None and e.response.status_code == 401:
                 self.notify("soundcloud said no - check client_id in your config", severity="error")
             else:
                 self.notify(str(e), severity="error")
-            return
         except requests.RequestException:
             self.notify("couldn't reach soundcloud", severity="error")
+
+        # a newer search already took over, drop these results
+        if get_current_worker().is_cancelled:
+            return
+        self.app.call_from_thread(self.show_results, query, tracks)
+
+    def show_results(self, query, tracks):
+        table = self.query_one("#track-table", DataTable)
+        table.loading = False
+        if tracks is None:
             return
 
-        table = self.query_one("#track-table", DataTable)
+        self.tracks = tracks
         table.clear()
         self.playing_row = None
-        self.border_subtitle = f"{len(self.tracks)} results"
+        self.border_subtitle = f"{len(tracks)} results"
 
-        if not self.tracks:
+        if not tracks:
             self.notify(f"nothing found for '{query}'")
             return
 
-        for i, track in enumerate(self.tracks):
+        for i, track in enumerate(tracks):
             table.add_row(
                 "",
                 clean(track["title"], 48),
@@ -76,6 +91,10 @@ class TrackList(Widget):
     def mark_playing(self, row_key):
         table = self.query_one("#track-table", DataTable)
         if self.playing_row is not None:
-            table.update_cell(self.playing_row, "num", "")
-        table.update_cell(row_key, "num", "▶")
+            try:
+                table.update_cell(self.playing_row, "num", "")
+            except Exception:
+                pass  # row is gone, a new search cleared the table
+        if row_key is not None:
+            table.update_cell(row_key, "num", "▶")
         self.playing_row = row_key
