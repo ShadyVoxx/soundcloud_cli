@@ -1,103 +1,151 @@
-NowPlayingBar {
-    dock: bottom;
-    height: 3;
-    background: #1a1a1a;
-    border-top: solid #ff5500;
-    padding: 0 2;
+/* colors come from the "soundcloud" theme in ui.py */
+
+Screen {
+    background: $background;
 }
 
-NowPlayingBar Horizontal {
-    align: center middle;
-    height: 100%;
+#main {
+    height: 1fr;
+    padding: 1 1 0 1;
 }
 
-#now-playing-label-left {
-    width: 1fr;
-    color: #ffffff;
-    content-align: left middle;
-    height: 100%;
-}
-
-#now-playing-progress {
-    width: 2fr;
-    height: 1;
-}
-
-#now-playing-label-right {
-    width: 20;
-    color: #888888;
-    content-align: right middle;
-    height: 100%;
-}
+/* left - search + results */
 
 TrackList {
-    width: 70%;
-    border-right: solid #ff5500;
+    width: 2fr;
+    padding: 0 1;
+    border: round $panel-lighten-2;
+    border-title-color: $text-muted;
+    border-subtitle-color: $text-muted;
 }
 
-TrackInfo {
-    width: 30%;
-    padding: 1 2;
+TrackList:focus-within {
+    border: round $primary;
+    border-title-color: $primary;
 }
 
 #search-input {
-    height: 3;
-    border: solid #ff5500;
-    margin: 0;
-    padding: 0 1;
+    margin-bottom: 1;
+    background: $surface;
+    border: round $panel-lighten-2;
+}
+
+#search-input:focus {
+    border: round $primary;
 }
 
 #track-table {
     height: 1fr;
+    background: transparent;
 }
 
-#track-info {
-    height: 100%;
-    overflow-y: auto;
-}
-
-#image-wrapper {
-    width: 100%;
-    height: auto;
-    max-height: 50%;
-}
-
-#image-placeholder {
-    height: auto;
-    width: auto;
-}
-
-#track-info-divider {
-    color: #444444;
-    margin: 0 1;
-}
-
-#track-info-text-grouping {
-    width: 100%;
-    height: auto;
-    padding: 1 2;
-    margin: 0 1;
-    background: #1a1a1a;
-    border: round #333333;
-}
-
-#track-info-title-label {
-    color: #ffffff;
+#track-table > .datatable--header {
+    background: transparent;
+    color: $text-muted;
     text-style: bold;
-    content-align: center middle;
-    width: 100%;
-    margin-bottom: 1;
 }
 
-#track-info-artist-label {
-    color: #ff5500;
-    content-align: center middle;
-    width: 100%;
+#track-table > .datatable--even-row {
+    background: $surface;
 }
 
-#track-info-plays-label {
-    color: #888888;
-    content-align: center middle;
-    width: 100%;
+#track-table > .datatable--cursor {
+    background: $primary 30%;
+    color: $text;
 }
 
+/* right - artwork + info */
+
+TrackInfo {
+    width: 1fr;
+    min-width: 32;
+    margin-left: 1;
+    padding: 1 2;
+    border: round $panel-lighten-2;
+    border-title-color: $text-muted;
+}
+
+#artwork-wrap {
+    height: auto;
+    max-height: 60%;
+}
+
+#artwork {
+    width: auto;
+    height: auto;
+}
+
+#info-title,
+#info-artist,
+#info-meta {
+    width: 100%;
+    content-align: center middle;
+}
+
+#info-title {
+    margin-top: 1;
+    text-style: bold;
+}
+
+#info-artist {
+    color: $primary;
+}
+
+#info-meta {
+    margin-top: 1;
+    color: $text-muted;
+}
+
+/* bottom - now playing */
+
+NowPlayingBar {
+    height: 3;
+    margin: 0 1;
+    padding: 0 1;
+    border: round $panel-lighten-2;
+}
+
+NowPlayingBar Horizontal {
+    height: 1;
+}
+
+#np-state {
+    width: 3;
+    color: $primary;
+}
+
+#np-track {
+    width: 1fr;
+}
+
+#np-progress {
+    width: 2fr;
+    height: 1;
+    margin: 0 2;
+}
+
+#np-progress Bar {
+    width: 1fr;
+}
+
+#np-progress Bar > .bar--bar {
+    color: $primary;
+    background: $panel-lighten-1;
+}
+
+#np-progress Bar > .bar--complete {
+    color: $primary;
+}
+
+#np-time {
+    width: 13;
+    color: $text-muted;
+    content-align: right middle;
+}
+
+#np-volume {
+    width: 9;
+    margin-left: 2;
+    color: $text-muted;
+    content-align: right middle;
+}

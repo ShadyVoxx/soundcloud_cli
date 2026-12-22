@@ -1,14 +1,11 @@
-from textual.containers import Vertical, Center
+from textual.containers import Center
 from textual.widget import Widget
 from textual.app import ComposeResult
-from textual.widgets import Label, Rule
+from textual.widgets import Label
 from textual_image.widget import Image
-from soundcloud_cli.helper import truncate, get_artwork_url
+from soundcloud_cli.helper import clean, fmt_time, get_artwork_url
 import requests
 import os
-import logging
-
-logging.basicConfig(filename='/tmp/scc.log', level=logging.DEBUG)
 
 CACHE_DIR = os.path.join(
     os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")),
@@ -19,35 +16,43 @@ os.makedirs(CACHE_DIR, exist_ok=True)
 ARTWORK_PATH = os.path.join(CACHE_DIR, "artwork.jpg")
 
 class TrackInfo(Widget):
-    
+
     def compose(self) -> ComposeResult:
-        with Vertical(id="track-info"):
-            with Center(id="image-wrapper"):
-                yield Image(id="image-placeholder")
-            yield Rule(id="track-info-divider")
-            with Vertical(id="track-info-text-grouping"):
-                yield Label("Title: -", id="track-info-title-label")
-                yield Label("Artist: -", id="track-info-artist-label")
-                yield Label("Likes: -", id="track-info-plays-label")
+        with Center(id="artwork-wrap"):
+            yield Image(id="artwork")
+        yield Label("nothing playing", id="info-title")
+        yield Label("", id="info-artist")
+        yield Label("pick a track and hit enter", id="info-meta")
+
+    def on_mount(self) -> None:
+        self.border_title = "now playing"
+        self.query_one("#artwork").display = False
 
     def update_label(self, track) -> None:
+        self.query_one("#info-title", Label).update(clean(track["title"], 34))
+        self.query_one("#info-artist", Label).update(clean(track["username"], 34))
 
-        self.app.log("update_label called")
-        self.query_one("#track-info-title-label", Label).update(truncate(f"{track['title']}", length=28))
-        self.query_one("#track-info-artist-label", Label).update(truncate(f"{track['username']}", length=28))
-        self.query_one("#track-info-plays-label", Label).update(f"♥ {track['playback_count']:,}")
+        plays = f"▶ {track['playback_count']:,}"
+        length = fmt_time(track["duration"] / 1000)
+        self.query_one("#info-meta", Label).update(f"{plays}  ·  {length}")
 
-        artwork_url = get_artwork_url(track['artwork_url'])
+        self.load_artwork(track["artwork_url"])
+
+    def load_artwork(self, url):
+        image = self.query_one("#artwork", Image)
+        artwork_url = get_artwork_url(url)
         if artwork_url is None:
+            image.display = False
             return
 
         try:
-            response = requests.get(artwork_url)
+            response = requests.get(artwork_url, timeout=5)
+            response.raise_for_status()
             with open(ARTWORK_PATH, "wb") as f:
                 f.write(response.content)
-
-            image_widget = self.query_one("#image-placeholder", Image)
-            image_widget.image = ARTWORK_PATH
+            image.image = ARTWORK_PATH
+            image.display = True
         except Exception as e:
-            logging.error(f"Failed to display artwork: {e}")
-
+            # no artwork isn't worth a popup
+            self.log.error(f"artwork failed: {e}")
+            image.display = False
