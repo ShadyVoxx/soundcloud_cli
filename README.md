@@ -4,6 +4,7 @@ A terminal-based SoundCloud player I built because I wanted to listen to music w
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
+[![tests](https://github.com/ShadyVoxx/soundcloud_cli/actions/workflows/tests.yml/badge.svg)](https://github.com/ShadyVoxx/soundcloud_cli/actions/workflows/tests.yml)
 
 ---
 
@@ -17,101 +18,121 @@ I spend most of my day in the terminal and I got tired of alt-tabbing to a brows
 
 Two panels side by side:
 
-- **Left** — search bar at the top, results table below (title, artist, duration)
-- **Right** — album art rendered right in the terminal, plus track name, artist, and play count
+- **Left** — search bar at the top, results below (title, artist, plays, length). Scroll to the bottom and the next page loads on its own
+- **Right** — album art rendered right in the terminal, plus title, artist, genre, year, plays and likes
 
-Bottom of the screen has a now-playing bar with a progress indicator you can actually click to seek, timestamps on the right, and volume. The accent color is SoundCloud's orange (`#ff5500`) throughout, which I think looks pretty clean.
+Bottom of the screen has a now-playing bar: play state, a progress bar you can click to seek, time, shuffle/repeat and volume. The accent color is SoundCloud's orange (`#ff5500`) throughout, which I think looks pretty clean. On a narrow terminal the info panel tucks away so the results get the full width.
 
 ## Features
 
-- **Search** — type something, hit enter, browse results
-- **Stream** — plays audio via mpv in the background (no video window)
-- **Album art** — grabs the high-res cover and renders it in your terminal with `textual-image`
-- **Seekable progress bar** — click on the bar to jump to any point in the track
-- **Track info panel** — quick glance at what you're listening to
-- **Secure config** — your `client_id` lives in `~/.config/soundcloud_cli/config.json` with `0600` permissions
+- **Search** with suggestions from your past searches, and infinite scroll through results
+- **Queue** — whatever list you picked a track from keeps playing after it, with shuffle and repeat (all / one)
+- **Full keyboard control** — the usual player keys, see below
+- **Media keys** — works with `playerctl`, your bar's media widget and headphone buttons (needs `mpv-mpris`, see below)
+- **No setup** — the `client_id` gets picked up from soundcloud.com on first run, and refreshed automatically when SoundCloud rotates it
+- **Go+ previews are marked** — tracks SoundCloud only gives a 30 second clip for are labelled, and autoplay skips them
+- **Album art** — high-res cover in your terminal via `textual-image`, cached so it's instant on replay
+- **Remembers stuff** — volume, shuffle, repeat and search history survive restarts
+- **Doesn't freeze** — network calls run in the background, a single mpv runs for the whole session and pushes its state to the UI
 
-## Dependencies
+## Keys
 
-You'll need:
+| Key | Does |
+|---|---|
+| `/` | search |
+| `enter` | play the highlighted track |
+| `space` | play / pause |
+| `n` / `p` | next / previous (previous restarts the track if you're past 3s) |
+| `←` / `→` | seek 5s (`shift` for 30s) |
+| `+` / `-` | volume |
+| `m` | mute |
+| `s` | shuffle |
+| `r` | repeat: off → all → one |
+| `esc` | back from the search box to the results |
+| `?` | show all keys |
+| `q` | quit |
 
-- **Python 3.10+**
-- **mpv** — does the actual audio playback
-- **Textual** — TUI framework
-- **textual-image** — terminal image rendering
-- **requests** — HTTP calls
+You can also click a row to play it, click the progress bar to seek and click the ▶ icon to pause.
 
-Install Python packages:
+## Install
+
+You'll need **Python 3.10+** and **mpv** (it does the actual playback):
 
 ```bash
-pip install textual textual-image requests
-```
-
-And mpv:
-
-```bash
-# Debian / Ubuntu / Kali
-sudo apt install mpv
-
 # Arch
 sudo pacman -S mpv
-
+# Debian / Ubuntu / Kali
+sudo apt install mpv
 # macOS
 brew install mpv
 ```
 
-## Setup
+Then install the app itself with [uv](https://docs.astral.sh/uv/) (or `pipx`, same idea):
 
-1. Clone it:
+```bash
+uv tool install git+https://github.com/ShadyVoxx/soundcloud_cli
+soundcloud-cli
+```
+
+That's it, no account or API key needed.
+
+### Media keys (optional)
+
+Install the mpv MPRIS plugin and the player shows up for `playerctl`, desktop media widgets and media keys, with the real track title:
+
+```bash
+sudo pacman -S mpv-mpris      # Arch
+sudo apt install mpv-mpris    # Debian / Ubuntu
+```
+
+### From source
 
 ```bash
 git clone https://github.com/ShadyVoxx/soundcloud_cli.git
 cd soundcloud_cli
+uv sync
+uv run soundcloud-cli
 ```
 
-2. Drop in your SoundCloud `client_id`:
+Run the tests with `uv run pytest`.
 
-```bash
-mkdir -p ~/.config/soundcloud_cli
-echo '{"client_id": "YOUR_CLIENT_ID_HERE"}' > ~/.config/soundcloud_cli/config.json
-chmod 600 ~/.config/soundcloud_cli/config.json
-```
+## Files it uses
 
-> **How to get a client ID:** Open SoundCloud in your browser, open DevTools → Network tab, play any track, and look at the query params on any API request. You'll see `client_id` right there. Copy it.
+| Path | What's in it |
+|---|---|
+| `~/.config/soundcloud_cli/config.json` | `client_id` (`0600`). Set your own here if you want, it's only replaced if SoundCloud rejects it |
+| `~/.local/state/soundcloud_cli/state.json` | volume, shuffle, repeat, search history |
+| `~/.cache/soundcloud_cli/artwork/` | cover art, last 200 tracks |
+| `$XDG_RUNTIME_DIR/soundcloud-cli-<pid>.sock` | mpv's control socket while the app runs |
 
-3. Run:
-
-```bash
-python -m soundcloud_cli.ui
-```
+All of these follow the `XDG_*` variables if you've set them.
 
 ## Project structure
 
 ```
 soundcloud_cli/
-├── main.py                  # Quick test entrypoint
-├── app.tcss                 # Textual stylesheet (theming & layout)
+├── pyproject.toml           # package info, the soundcloud-cli command
+├── tests/                   # pytest (player tests need mpv, no network)
 └── soundcloud_cli/
-    ├── __init__.py
-    ├── api.py               # SoundCloud API client
-    ├── config.py            # Config file management
-    ├── helper.py            # Utility functions (truncation, artwork URLs)
-    ├── player.py            # mpv wrapper using IPC socket
-    ├── ui.py                # Main Textual app
+    ├── __main__.py          # python -m soundcloud_cli
+    ├── app.tcss             # Textual stylesheet (theming & layout)
+    ├── api.py               # SoundCloud API client + client_id discovery
+    ├── config.py            # config / state files
+    ├── helper.py            # formatting helpers
+    ├── player.py            # mpv over its JSON IPC socket
+    ├── ui.py                # main Textual app, keys, queue
     └── widgets/
-        ├── __init__.py
-        ├── now_playing_bar.py   # Bottom bar with progress + seek
-        ├── search_bar.py
-        ├── track_info.py        # Right panel (artwork + metadata)
-        └── track_list.py        # Left panel (search + results table)
+        ├── now_playing_bar.py   # bottom bar with progress + seek
+        ├── track_info.py        # right panel (artwork + metadata)
+        └── track_list.py        # left panel (search + results)
 ```
 
 ## How it works (briefly)
 
-- `api.py` hits `api-v2.soundcloud.com` to search for tracks and grab progressive stream URLs
-- `player.py` spawns mpv with `--no-video` and talks to it over a Unix socket (`--input-ipc-server`) for play, pause, seek, volume — all of that
-- `ui.py` is the Textual app that glues everything together, polls playback every second, and passes messages between widgets
-- Album art gets cached at `~/.cache/soundcloud_cli/artwork.jpg` and displayed via `textual-image`
+- `api.py` hits `api-v2.soundcloud.com` for search and stream URLs. If there's no `client_id` (or SoundCloud stops accepting it) it reads the current one out of soundcloud.com's own JavaScript, the same way the website gets it
+- `player.py` starts **one** mpv in idle mode and keeps it for the whole session. Each track is a `loadfile`. Every request carries a `request_id` so replies never get mixed up with mpv's events, and mpv pushes position, pause, volume etc. by itself via `observe_property` — nothing is polled
+- mpv is started with `PR_SET_PDEATHSIG`, so even if the app gets killed it doesn't leave music playing in the background
+- `ui.py` glues it together: network work happens in Textual thread workers, mpv's events come in as messages, and the queue logic decides what plays next
 
 ## A note on AI usage
 
@@ -119,20 +140,19 @@ I wrote all the logic, architecture, and functionality myself — the API client
 
 ## Known limitations
 
-- Only streams tracks that have a progressive format available (most do, but some don't)
-- No playlist support yet — single track at a time for now
-- SoundCloud occasionally rotates `client_id` values, so yours might expire and you'll have to grab a new one
-- No offline mode or track caching
+- Go+ tracks only play as 30 second previews, that's all SoundCloud gives out without a subscription
+- No logging in yet, so no likes / playlists / your own library
+- Search is tracks only for now (no playlists, albums or users)
+- Linux first. It should work on macOS, but that's untested
 
 ## Contributing
 
 This is still pretty early and there's a lot of room to grow. If you want to help out or have ideas, I'd genuinely appreciate it. Here are some things I'd love to see:
 
-- **Playlist / queue support** — being able to queue up multiple tracks instead of one at a time
-- **Keyboard shortcuts** — play/pause, next, previous, volume up/down without touching the mouse
+- **Playlists and users** in search, so you can play a whole album or someone's uploads
 - **Likes & reposts** — integrate with SoundCloud user accounts so you can browse your own library
-- **Better error handling** — some edge cases around network failures and missing streams could be smoother
-- **Packaging** — turning this into a proper `pip install`-able package
+- **A visible queue** — see and reorder what's coming up next
+- **Scrobbling** to Last.fm or ListenBrainz
 
 If any of that sounds interesting to you, fork it, open a PR, or just open an issue to discuss. I'm not picky about process — if the code works and makes sense, it's getting merged. Even small stuff like fixing typos in this README or cleaning up code style is welcome.
 
@@ -140,6 +160,7 @@ If any of that sounds interesting to you, fork it, open a PR, or just open an is
 # Fork it, clone your fork, make a branch, do your thing
 git checkout -b my-feature
 # ... make changes ...
+uv run pytest
 git commit -m "add: description of what you did"
 git push origin my-feature
 # Then open a PR on GitHub
