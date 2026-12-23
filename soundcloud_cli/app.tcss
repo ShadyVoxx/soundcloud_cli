@@ -37,6 +37,15 @@ TrackList:focus-within {
 #track-table {
     height: 1fr;
     background: transparent;
+    scrollbar-size-vertical: 1;
+}
+
+#empty-hint {
+    width: 100%;
+    height: 1fr;
+    content-align: center middle;
+    text-align: center;
+    color: $text-muted;
 }
 
 #track-table > .datatable--header {
@@ -96,6 +105,28 @@ TrackInfo {
     color: $text-muted;
 }
 
+#info-stats {
+    color: $text-muted;
+}
+
+#info-stats,
+#info-badge {
+    width: 100%;
+    content-align: center middle;
+}
+
+#info-badge {
+    margin-top: 1;
+    color: $warning;
+    text-style: italic;
+}
+
+/* small terminals: results get the whole width */
+
+App.-narrow TrackInfo {
+    display: none;
+}
+
 /* bottom - now playing */
 
 NowPlayingBar {
@@ -112,6 +143,10 @@ NowPlayingBar Horizontal {
 #np-state {
     width: 3;
     color: $primary;
+}
+
+#np-state.-busy {
+    color: $text-muted;
 }
 
 #np-track {
@@ -143,9 +178,19 @@ NowPlayingBar Horizontal {
     content-align: right middle;
 }
 
-#np-volume {
-    width: 9;
+#np-modes {
+    width: 5;
     margin-left: 2;
     color: $text-muted;
+}
+
+#np-volume {
+    width: 9;
+    margin-left: 1;
+    color: $text-muted;
     content-align: right middle;
+}
+
+#np-volume.-muted {
+    color: $warning;
 }
