@@ -4,7 +4,7 @@ version = "0.2.0"
 description = "Terminal SoundCloud player built with Textual and mpv"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
     "textual>=8.0",
     "textual-image>=0.14",

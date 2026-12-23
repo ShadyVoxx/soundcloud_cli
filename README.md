@@ -2,7 +2,7 @@
 
 A terminal-based SoundCloud player I built because I wanted to listen to music without leaving my terminal. No Electron, no browser tabs — just search, pick a track, and hit play.
 
-![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12+-blue?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 [![tests](https://github.com/ShadyVoxx/soundcloud_cli/actions/workflows/tests.yml/badge.svg)](https://github.com/ShadyVoxx/soundcloud_cli/actions/workflows/tests.yml)
 
@@ -56,7 +56,7 @@ You can also click a row to play it, click the progress bar to seek and click th
 
 ## Install
 
-You'll need **Python 3.10+** and **mpv** (it does the actual playback):
+You'll need **Python 3.12+** and **mpv** (it does the actual playback):
 
 ```bash
 # Arch
