@@ -1,0 +1,38 @@
+[project]
+name = "soundcloud-cli"
+version = "0.2.0"
+description = "Terminal SoundCloud player built with Textual and mpv"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "textual>=8.0",
+    "textual-image>=0.14",
+    "requests>=2.31",
+]
+keywords = ["soundcloud", "tui", "terminal", "music", "mpv", "textual"]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio :: Players",
+]
+
+[project.urls]
+Homepage = "https://github.com/ShadyVoxx/soundcloud_cli"
+
+[project.scripts]
+soundcloud-cli = "soundcloud_cli.ui:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["soundcloud_cli"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
